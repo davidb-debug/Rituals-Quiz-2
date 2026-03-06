@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rituals — New Starter Quiz</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --warm-dark: #453F3F;
+      --taupe: #A89F8E;
+      --black: #191919;
+      --cream: #F5F0EA;
+      --cream-2: #EDE7DC;
+      --gold: #C8A97A;
+      --correct: #5A7A5E;
+      --wrong: #7A3A3A;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background-color: var(--black);
+      color: var(--cream);
+      font-family: 'Jost', sans-serif;
+      font-weight: 300;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Background texture ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(ellipse 80% 60% at 20% 10%, rgba(168,159,142,0.08) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 80% at 80% 90%, rgba(69,63,63,0.18) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Decorative lines ── */
+    .deco-line {
+      display: block;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--taupe), transparent);
+      margin: 0 auto;
+      opacity: 0.4;
+    }
+
+    /* ── Screens ── */
+    .screen {
+      display: none;
+      position: relative;
+      z-index: 1;
+    }
+    .screen.active { display: flex; }
+
+    /* ── INTRO SCREEN ── */
+    #intro {
+      min-height: 100vh;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 1.5rem;
+      text-align: center;
+    }
+
+    .brand-wordmark {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 300;
+      font-size: clamp(0.7rem, 1.5vw, 0.9rem);
+      letter-spacing: 0.55em;
+      text-transform: uppercase;
+      color: var(--taupe);
+      margin-bottom: 2.5rem;
+    }
+
+    .intro-headline {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(3rem, 8vw, 6rem);
+      font-weight: 300;
+      line-height: 1.05;
+      color: var(--cream);
+      margin-bottom: 0.5rem;
+    }
+
+    .intro-headline em {
+      font-style: italic;
+      color: var(--taupe);
+    }
+
+    .intro-sub {
+      font-size: 0.85rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--taupe);
+      margin: 1.8rem 0 1.2rem;
+    }
+
+    .intro-desc {
+      max-width: 420px;
+      margin: 0 auto 3rem;
+      font-size: 0.95rem;
+      line-height: 1.8;
+      color: var(--cream-2);
+      opacity: 0.8;
+    }
+
+    .btn-primary {
+      display: inline-block;
+      padding: 1rem 3rem;
+      border: 1px solid var(--taupe);
+      background: transparent;
+      color: var(--cream);
+      font-family: 'Jost', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 500;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.35s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-primary::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--taupe);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.35s ease;
+      z-index: -1;
+    }
+
+    .btn-primary:hover { color: var(--black); border-color: var(--taupe); }
+    .btn-primary:hover::before { transform: scaleX(1); }
+
+    .candle-icon {
+      font-size: 2rem;
+      margin-bottom: 1.5rem;
+      opacity: 0.7;
+      animation: flicker 3s ease-in-out infinite;
+    }
+
+    @keyframes flicker {
+      0%,100% { opacity: 0.7; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.96); }
+    }
+
+    /* ── QUIZ SCREEN ── */
+    #quiz {
+      min-height: 100vh;
+      flex-direction: column;
+      align-items: center;
+      padding: 2.5rem 1.5rem 4rem;
+    }
+
+    .quiz-header {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 2.5rem;
+    }
+
+    .quiz-logo {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 300;
+      font-size: 0.75rem;
+      letter-spacing: 0.45em;
+      text-transform: uppercase;
+      color: var(--taupe);
+    }
+
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+
+    .progress-text {
+      font-size: 0.7rem;
+      letter-spacing: 0.15em;
+      color: var(--taupe);
+      opacity: 0.7;
+    }
+
+    .progress-bar {
+      width: 100px;
+      height: 2px;
+      background: rgba(168,159,142,0.2);
+      border-radius: 1px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--taupe), var(--gold));
+      border-radius: 1px;
+      transition: width 0.5s ease;
+    }
+
+    /* Card */
+    .card {
+      width: 100%;
+      max-width: 680px;
+      background: rgba(69,63,63,0.18);
+      border: 1px solid rgba(168,159,142,0.15);
+      backdrop-filter: blur(6px);
+      padding: 3rem 3rem 2.5rem;
+      animation: slideUp 0.45s ease forwards;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .q-category {
+      font-size: 0.62rem;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 1.4rem;
+    }
+
+    .q-text {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(1.3rem, 3vw, 1.8rem);
+      font-weight: 400;
+      line-height: 1.4;
+      color: var(--cream);
+      margin-bottom: 2.2rem;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    @media(max-width: 520px) {
+      .options-grid { grid-template-columns: 1fr; }
+      .card { padding: 2rem 1.5rem; }
+    }
+
+    .option-btn {
+      width: 100%;
+      padding: 1rem 1.2rem;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(168,159,142,0.2);
+      color: var(--cream-2);
+      font-family: 'Jost', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 300;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      line-height: 1.45;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .option-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(168,159,142,0.08);
+      opacity: 0;
+      transition: opacity 0.25s;
+    }
+
+    .option-btn:hover:not(:disabled)::before { opacity: 1; }
+    .option-btn:hover:not(:disabled) { border-color: rgba(168,159,142,0.5); color: var(--cream); }
+
+    .option-btn.correct {
+      background: rgba(90,122,94,0.18);
+      border-color: rgba(90,122,94,0.6);
+      color: #A8D4AC;
+    }
+
+    .option-btn.wrong {
+      background: rgba(122,58,58,0.18);
+      border-color: rgba(122,58,58,0.5);
+      color: #D4A8A8;
+    }
+
+    .option-btn:disabled { cursor: default; }
+
+    /* Feedback */
+    .feedback-box {
+      margin-top: 1.5rem;
+      padding: 1.2rem 1.5rem;
+      border-left: 2px solid var(--taupe);
+      background: rgba(168,159,142,0.06);
+      font-size: 0.88rem;
+      line-height: 1.7;
+      color: var(--cream-2);
+      display: none;
+      animation: fadeIn 0.3s ease forwards;
+    }
+
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .feedback-box.visible { display: block; }
+
+    .feedback-label {
+      font-size: 0.62rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--gold);
+      display: block;
+      margin-bottom: 0.5rem;
+    }
+
+    /* Next button */
+    .next-btn {
+      display: inline-block;
+      margin-top: 2rem;
+      padding: 0.85rem 2.5rem;
+      border: 1px solid rgba(168,159,142,0.4);
+      background: transparent;
+      color: var(--cream);
+      font-family: 'Jost', sans-serif;
+      font-size: 0.7rem;
+      font-weight: 500;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: none;
+      position: relative;
+      overflow: hidden;
+    }
+    .next-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(168,159,142,0.15);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.3s ease;
+    }
+    .next-btn:hover::before { transform: scaleX(1); }
+    .next-btn.visible { display: inline-block; }
+
+    /* ── RESULTS SCREEN ── */
+    #results {
+      min-height: 100vh;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 1.5rem;
+      text-align: center;
+    }
+
+    .result-icon {
+      font-size: 3rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .result-headline {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(2.5rem, 6vw, 4.5rem);
+      font-weight: 300;
+      line-height: 1.1;
+      color: var(--cream);
+      margin-bottom: 0.5rem;
+    }
+
+    .result-score {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(4rem, 12vw, 8rem);
+      font-weight: 300;
+      color: var(--gold);
+      line-height: 1;
+      margin: 1.5rem 0;
+    }
+
+    .result-score span {
+      font-size: 0.35em;
+      color: var(--taupe);
+      vertical-align: middle;
+    }
+
+    .result-msg {
+      max-width: 440px;
+      margin: 0 auto 2.5rem;
+      font-size: 0.95rem;
+      line-height: 1.8;
+      color: var(--cream-2);
+      opacity: 0.8;
+    }
+
+    .result-tagline {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 1.1rem;
+      color: var(--taupe);
+      margin-bottom: 3rem;
+    }
+
+    .result-actions {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn-secondary {
+      display: inline-block;
+      padding: 1rem 2.5rem;
+      border: 1px solid rgba(168,159,142,0.3);
+      background: transparent;
+      color: var(--taupe);
+      font-family: 'Jost', sans-serif;
+      font-size: 0.7rem;
+      font-weight: 500;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    .btn-secondary:hover { border-color: var(--taupe); color: var(--cream); }
+
+    /* Score breakdown */
+    .score-breakdown {
+      width: 100%;
+      max-width: 540px;
+      margin: 2rem auto 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .breakdown-row {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      font-size: 0.78rem;
+      color: var(--taupe);
+    }
+
+    .breakdown-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .breakdown-dot.c { background: #5A7A5E; }
+    .breakdown-dot.w { background: #7A3A3A; }
+
+    .breakdown-label { flex: 1; text-align: left; }
+    .breakdown-result { font-family: 'Cormorant Garamond', serif; font-size: 1rem; }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════ INTRO ═══════════════════ -->
+<section id="intro" class="screen active">
+  <p class="brand-wordmark">Rituals Cosmetics</p>
+  <div class="candle-icon">🕯</div>
+  <h1 class="intro-headline">
+    Welcome to<br><em>The Heart</em><br>of Rituals
+  </h1>
+  <span class="deco-line" style="width:60px;margin:2rem auto;"></span>
+  <p class="intro-sub">New Starter Quiz</p>
+  <p class="intro-desc">
+    Before you begin transforming everyday moments, let's see how much you know about the brand you've just joined. 10 questions — take your time.
+  </p>
+  <button class="btn-primary" onclick="startQuiz()">Begin the journey</button>
+</section>
+
+<!-- ═══════════════════ QUIZ ═══════════════════ -->
+<section id="quiz" class="screen">
+  <header class="quiz-header">
+    <span class="quiz-logo">Rituals</span>
+    <div class="progress-wrap">
+      <span class="progress-text" id="progress-text">1 / 10</span>
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:10%"></div></div>
+    </div>
+  </header>
+
+  <div class="card" id="card">
+    <p class="q-category" id="q-category"></p>
+    <p class="q-text" id="q-text"></p>
+    <div class="options-grid" id="options-grid"></div>
+    <div class="feedback-box" id="feedback-box">
+      <span class="feedback-label" id="feedback-label"></span>
+      <span id="feedback-text"></span>
+    </div>
+    <button class="next-btn" id="next-btn" onclick="nextQuestion()">Continue →</button>
+  </div>
+</section>
+
+<!-- ═══════════════════ RESULTS ═══════════════════ -->
+<section id="results" class="screen">
+  <p class="brand-wordmark">Rituals Cosmetics</p>
+  <div class="result-icon" id="result-icon">✦</div>
+  <h2 class="result-headline" id="result-headline"></h2>
+  <div class="result-score" id="result-score"></div>
+  <p class="result-tagline" id="result-tagline"></p>
+  <p class="result-msg" id="result-msg"></p>
+  <span class="deco-line" style="width:80px;margin:0 auto 2.5rem;"></span>
+  <div class="result-actions">
+    <button class="btn-primary" onclick="restartQuiz()">Retake quiz</button>
+    <button class="btn-secondary" onclick="showBreakdown()">See answers</button>
+  </div>
+  <div class="score-breakdown" id="score-breakdown"></div>
+</section>
+
+<script>
+  const questions = [
+    {
+      category: "Our Origins",
+      question: "In which year was Rituals Cosmetics founded?",
+      options: ["1995", "2000", "2005", "2010"],
+      correct: 1,
+      feedback: "Rituals was born in 2000, when founder Raymond Cloosterman opened the very first shop on Amsterdam's Kalverstraat — one of the city's most iconic shopping streets."
+    },
+    {
+      category: "Our Founder",
+      question: "Who founded Rituals Cosmetics?",
+      options: ["Anita Roddick", "Raymond Cloosterman", "Richard Branson", "Paul Polman"],
+      correct: 1,
+      feedback: "Raymond Cloosterman founded Rituals after a decade working at Unilever, travelling the world in search of new beauty insights. He left to build something entirely his own."
+    },
+    {
+      category: "Our Birthplace",
+      question: "In which city did Rituals open its very first shop?",
+      options: ["Rotterdam", "Paris", "Amsterdam", "London"],
+      correct: 2,
+      feedback: "The first Rituals shop opened on the Kalverstraat in Amsterdam, The Netherlands — a city that remains central to our brand identity and headquarters."
+    },
+    {
+      category: "Our Mission",
+      question: "What is the core mission of Rituals?",
+      options: [
+        "To be the world's most affordable beauty brand",
+        "To transform everyday routines into meaningful moments",
+        "To create the most sustainable packaging in beauty",
+        "To replace synthetic ingredients with organic alternatives"
+      ],
+      correct: 1,
+      feedback: "Our mission is to transform everyday routines into meaningful moments — helping people slow down and find happiness in the small pleasures of daily life."
+    },
+    {
+      category: "A First of Its Kind",
+      question: "Rituals was the first brand in the world to do what?",
+      options: [
+        "Offer refillable cosmetics",
+        "Sell luxury products in airports",
+        "Combine home and body cosmetics in one portfolio",
+        "Use plant-based formulas exclusively"
+      ],
+      correct: 2,
+      feedback: "Rituals was the pioneering brand to integrate bath, body, and home care into a single luxury portfolio — creating a truly unique space in the beauty industry."
+    },
+    {
+      category: "Global Footprint",
+      question: "Approximately how many shops does Rituals operate worldwide?",
+      options: ["Over 300", "Over 700", "Over 1,000", "Over 2,500"],
+      correct: 2,
+      feedback: "Rituals has grown to over 1,000 shops across more than 30 countries — plus thousands of shop-in-shops. The 1,000th shop milestone was celebrated in Milan, Italy."
+    },
+    {
+      category: "Inspiration",
+      question: "Which cultures and traditions primarily inspire the Rituals product range?",
+      options: [
+        "Nordic and Scandinavian traditions",
+        "Latin American wellness rituals",
+        "Ancient Eastern and Asian wisdom",
+        "Mediterranean spa traditions"
+      ],
+      correct: 2,
+      feedback: "Rituals products are deeply inspired by ancient Eastern and Asian wisdom — from Japanese Sakura rituals to Turkish Hammam ceremonies and Indian Ayurvedic practices."
+    },
+    {
+      category: "Sustainability",
+      question: "Which prestigious certification does Rituals hold for its sustainability commitments?",
+      options: ["ISO 14001", "B Corp™", "Fairtrade", "Carbon Trust Standard"],
+      correct: 1,
+      feedback: "Rituals is a certified B Corp™, recognising businesses that balance purpose and profit. We support social initiative Tiny Miracles and offer refills across our collections."
+    },
+    {
+      category: "Our Philosophy",
+      question: "What is the name of Rituals' guiding wellbeing philosophy?",
+      options: [
+        "The Way of Inner Peace",
+        "The Art of Soulful Living",
+        "The Path to Mindfulness",
+        "The Ritual of Balance"
+      ],
+      correct: 1,
+      feedback: "\"The Art of Soulful Living\" is our guiding philosophy — a 13-point compass helping people reconnect body, mind and soul to find true and holistic wellbeing."
+    },
+    {
+      category: "Our Flagship",
+      question: "What is the name of Rituals' iconic flagship store, which spans four floors and includes a restaurant and Mind & Body Spa?",
+      options: [
+        "Rituals Grand Maison",
+        "The Rituals Palace",
+        "House of Rituals",
+        "Rituals Atelier"
+      ],
+      correct: 2,
+      feedback: "The House of Rituals opened in Amsterdam in 2020 to mark our 20th anniversary. Spanning 1,700 square metres across four floors, it's an immersive destination for total wellbeing."
+    }
+  ];
+
+  let current = 0;
+  let score = 0;
+  let answered = [];
+  let userAnswers = [];
+
+  function startQuiz() {
+    showScreen('quiz');
+    renderQuestion();
+  }
+
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    window.scrollTo(0,0);
+  }
+
+  function renderQuestion() {
+    const q = questions[current];
+    const card = document.getElementById('card');
+
+    // Reset animation
+    card.style.animation = 'none';
+    card.offsetHeight;
+    card.style.animation = '';
+
+    document.getElementById('q-category').textContent = q.category;
+    document.getElementById('q-text').textContent = q.question;
+
+    const grid = document.getElementById('options-grid');
+    grid.innerHTML = '';
+    q.options.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'option-btn';
+      btn.textContent = opt;
+      btn.onclick = () => selectAnswer(i);
+      grid.appendChild(btn);
+    });
+
+    document.getElementById('feedback-box').classList.remove('visible');
+    document.getElementById('next-btn').classList.remove('visible');
+    document.getElementById('progress-text').textContent = `${current + 1} / ${questions.length}`;
+    document.getElementById('progress-fill').style.width = `${((current + 1) / questions.length) * 100}%`;
+  }
+
+  function selectAnswer(idx) {
+    const q = questions[current];
+    const btns = document.querySelectorAll('.option-btn');
+    btns.forEach(b => b.disabled = true);
+
+    const isCorrect = idx === q.correct;
+    if (isCorrect) score++;
+
+    btns[idx].classList.add(isCorrect ? 'correct' : 'wrong');
+    if (!isCorrect) btns[q.correct].classList.add('correct');
+
+    userAnswers.push({ question: q.question, chosen: q.options[idx], correct: q.options[q.correct], isCorrect });
+
+    const fb = document.getElementById('feedback-box');
+    const label = document.getElementById('feedback-label');
+    const text = document.getElementById('feedback-text');
+
+    label.textContent = isCorrect ? '✓ Correct' : '✗ Not quite';
+    text.textContent = q.feedback;
+    fb.classList.add('visible');
+    document.getElementById('next-btn').classList.add('visible');
+  }
+
+  function nextQuestion() {
+    current++;
+    if (current < questions.length) {
+      renderQuestion();
+    } else {
+      showResults();
+    }
+  }
+
+  function showResults() {
+    showScreen('results');
+    const pct = Math.round((score / questions.length) * 100);
+
+    let icon, headline, tagline, msg;
+
+    if (score === 10) {
+      icon = '✦'; headline = 'Extraordinary'; tagline = '"You already live by heart and soul."';
+      msg = "A perfect score! You're ready to represent Rituals with the passion and knowledge our brand deserves. Welcome to the family.";
+    } else if (score >= 7) {
+      icon = '🕯'; headline = 'Well Begun'; tagline = '"The ritual has started well."';
+      msg = "A great result! You clearly understand what makes Rituals special. A little more time with our story and you'll know it inside out.";
+    } else if (score >= 5) {
+      icon = '◇'; headline = 'A Good Start'; tagline = '"Every journey begins with a single step."';
+      msg = "Not bad at all! Rituals is a rich brand with a lot of history — explore our story a little more and you'll feel right at home.";
+    } else {
+      icon = '○'; headline = 'Room to Grow'; tagline = '"There is beauty in beginning."';
+      msg = 'Don't worry — every expert was once a beginner. Dive into our brand story and come back to try again. We believe in you!';
+    }
+
+    document.getElementById('result-icon').textContent = icon;
+    document.getElementById('result-headline').textContent = headline;
+    document.getElementById('result-score').innerHTML = `${score}<span> / ${questions.length}</span>`;
+    document.getElementById('result-tagline').textContent = tagline;
+    document.getElementById('result-msg').textContent = msg;
+    document.getElementById('score-breakdown').innerHTML = '';
+  }
+
+  function showBreakdown() {
+    const bd = document.getElementById('score-breakdown');
+    if (bd.children.length > 0) { bd.innerHTML = ''; return; }
+    userAnswers.forEach((a, i) => {
+      const row = document.createElement('div');
+      row.className = 'breakdown-row';
+      row.innerHTML = `
+        <div class="breakdown-dot ${a.isCorrect ? 'c' : 'w'}"></div>
+        <span class="breakdown-label">Q${i+1}: ${a.question.substring(0,50)}…</span>
+        <span class="breakdown-result" style="color:${a.isCorrect ? '#A8D4AC' : '#D4A8A8'}">${a.isCorrect ? '✓' : '✗'}</span>
+      `;
+      bd.appendChild(row);
+    });
+  }
+
+  function restartQuiz() {
+    current = 0; score = 0; userAnswers = [];
+    startQuiz();
+  }
+</script>
+</body>
+</html>
